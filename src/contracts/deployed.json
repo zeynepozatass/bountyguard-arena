@@ -1,0 +1,11 @@
+{
+  "network": "monadTestnet",
+  "chainId": 10143,
+  "deployer": "0x8586825B56665AC43e306b5fE34E36b09c1e266f",
+  "deployedAt": "2026-03-28T10:01:48.483Z",
+  "contracts": {
+    "BountyBoard": "0xA35996E9B20160498Caa0F9254427BbD4f625B8E",
+    "SecurityNFT": "0xA652E64D7EF1ffa62f57b25955ba437B41e15ED3",
+    "AgentStaking": "0xD981A0466Ed7393de3f5865D36F6e352AB2BDb61"
+  }
+}

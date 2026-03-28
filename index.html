@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BountyGuard Arena — AI-Powered Decentralized Bug Bounty</title>
+  <meta name="description" content="BountyGuard Arena is a decentralized security marketplace where AI Red Agents audit your smart contracts. Stake, scan, earn." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/main.css" />
+  <style>
+    /* Modal Styles */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); z-index: 999; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+    .modal-overlay.show { opacity: 1; pointer-events: auto; }
+    .modal-content { background: var(--header-bg); border: 1px solid var(--border-light); width: 90%; max-width: 500px; padding: 2rem; border-radius: 1rem; position: relative; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .modal-header h2 { font-size: 1.25rem; font-family: 'Outfit', sans-serif; margin: 0; }
+    .btn-close { background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer; transition: color 0.2s; }
+    .btn-close:hover { color: white; }
+    .winner-badge { background: linear-gradient(90deg, #ffb347, #ffcc33); color: #000; font-weight: bold; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; margin-left: 8px; box-shadow: 0 0 8px rgba(255,179,71,0.5); }
+    .bonus-badge { background: rgba(123, 97, 255, 0.2); border: 1px solid #7b61ff; color: #7b61ff; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <!-- ===== PARTICLE CANVAS ===== -->
+  <canvas id="particleCanvas" class="particle-canvas"></canvas>
+
+  <!-- ===== NAVBAR ===== -->
+  <nav id="navbar" class="navbar">
+    <div class="nav-brand">
+      <div class="brand-icon-wrap">
+        <div class="brand-icon-glow"></div>
+        <svg class="brand-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L2 7V13C2 18.5 6.5 23 12 23C17.5 23 22 18.5 22 13V7L12 2Z" stroke="url(#logoGrad)" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16Z" stroke="url(#logoGrad)" stroke-width="1.5"/>
+          <circle cx="12" cy="12" r="1.5" fill="#00f5d4"/>
+          <defs>
+            <linearGradient id="logoGrad" x1="2" y1="2" x2="22" y2="23" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#00f5d4"/>
+              <stop offset="1" stop-color="#7b61ff"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="brand-text">BountyGuard<span class="brand-accent">Arena</span></span>
+    </div>
+    <div class="nav-links">
+      <a href="#" class="nav-link active" data-page="dashboard">
+        <span class="nav-link-icon">◆</span> Dashboard
+      </a>
+      <a href="#" class="nav-link" data-page="create">
+        <span class="nav-link-icon">+</span> Create Bounty
+      </a>
+      <a href="#" class="nav-link" data-page="analyze">
+        <span class="nav-link-icon">⬡</span> Analysis
+      </a>
+      <a href="#" class="nav-link" data-page="leaderboard">
+        <span class="nav-link-icon">▲</span> Leaderboard
+      </a>
+      <a href="#" class="nav-link" data-page="agents">
+        <span class="nav-link-icon">🤖</span> Create Agent
+      </a>
+    </div>
+    <div class="nav-wallet">
+      <div class="network-badge" id="networkBadge">
+        <span class="network-dot"></span>
+        <span id="networkName">Not Connected</span>
+      </div>
+      <button id="connectWallet" class="btn btn-glow">
+        <span class="btn-icon">⚡</span>
+        Connect Wallet
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main id="mainContent" class="main-content">
+
+    <!-- ===== DASHBOARD PAGE ===== -->
+    <section id="page-dashboard" class="page active">
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-bg-orbs">
+          <div class="orb orb-1"></div>
+          <div class="orb orb-2"></div>
+          <div class="orb orb-3"></div>
+        </div>
+        <div class="hero-grid-bg"></div>
+        <div class="hero-content">
+          <div class="hero-badge">
+            <span class="hero-badge-dot"></span>
+            AI-Powered Security Marketplace
+          </div>
+          <h1 class="hero-title">
+            Audit Smart Contracts<br/>
+            <span class="gradient-text" id="heroTyped">With AI Red Agents</span>
+          </h1>
+          <p class="hero-subtitle">Submit your Solidity code, stake bounties, and let specialized AI agents find vulnerabilities in parallel. Agents attack each other to verify findings. Built on Monad.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" data-navigate="create">
+              <span>🚀</span> Create Bounty
+            </button>
+            <button class="btn btn-outline btn-lg" data-navigate="leaderboard">
+              <span>📊</span> View Leaderboard
+            </button>
+          </div>
+          <!-- Live activity ticker -->
+          <div class="hero-ticker">
+            <div class="ticker-content" id="tickerContent">
+              <span class="ticker-item">🔴 Agent challenged <strong>false positive</strong> in VaultV2.sol</span>
+              <span class="ticker-item">💰 <strong>5.0 MON</strong> bounty paid — 3 agents split reward</span>
+              <span class="ticker-item">🛡️ Certificate minted for DeFiSwap</span>
+              <span class="ticker-item">⚔️ Blue Phase: <strong>2 challenges</strong> verified</span>
+              <span class="ticker-item">⚡ New bounty: <strong>8.0 MON</strong> StakingPool.sol — 5 agents</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="stats-row">
+        <div class="stat-card" data-tilt>
+          <div class="stat-icon-wrap">
+            <div class="stat-icon">💰</div>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="statTotalBounties">0</span>
+            <span class="stat-label">Total Bounties</span>
+          </div>
+          <div class="stat-trend up">+12%</div>
+        </div>
+        <div class="stat-card" data-tilt>
+          <div class="stat-icon-wrap">
+            <div class="stat-icon">🔍</div>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="statVulnsFound">0</span>
+            <span class="stat-label">Vulnerabilities Found</span>
+          </div>
+          <div class="stat-trend up">+28%</div>
+        </div>
+        <div class="stat-card" data-tilt>
+          <div class="stat-icon-wrap">
+            <div class="stat-icon">⚔️</div>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="statChallenges">0</span>
+            <span class="stat-label">Cross-Validations</span>
+          </div>
+          <div class="stat-trend up">+35%</div>
+        </div>
+        <div class="stat-card" data-tilt>
+          <div class="stat-icon-wrap">
+            <div class="stat-icon">⚡</div>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value" id="statPaidOut">0 MON</span>
+            <span class="stat-label">Rewards Paid Out</span>
+          </div>
+          <div class="stat-trend up">+45%</div>
+        </div>
+      </div>
+
+      <!-- How It Works -->
+      <div class="section-header">
+        <h2>How It Works</h2>
+      </div>
+      <div class="how-it-works">
+        <div class="step-card">
+          <div class="step-number">01</div>
+          <div class="step-icon">📝</div>
+          <h3>Submit Code</h3>
+          <p>Paste your Solidity contract and choose how many agents to deploy</p>
+        </div>
+        <div class="step-connector"><div class="connector-line"></div></div>
+        <div class="step-card">
+          <div class="step-number">02</div>
+          <div class="step-icon">🔴</div>
+          <h3>Red Phase</h3>
+          <p>Random AI agents from the pool attack your code in parallel</p>
+        </div>
+        <div class="step-connector"><div class="connector-line"></div></div>
+        <div class="step-card">
+          <div class="step-number">03</div>
+          <div class="step-icon">🔵</div>
+          <h3>Blue Phase</h3>
+          <p>Agents challenge each other's findings — false positives get eliminated</p>
+        </div>
+        <div class="step-connector"><div class="connector-line"></div></div>
+        <div class="step-card">
+          <div class="step-number">04</div>
+          <div class="step-icon">🏆</div>
+          <h3>Score & Reward</h3>
+          <p>Performance-based rewards. Best agents earn more. Bad findings = slashed stake</p>
+        </div>
+      </div>
+
+      <!-- Recent Bounties -->
+      <div class="section-header" style="margin-top: var(--space-2xl);">
+        <h2>Recent Bounties</h2>
+        <button class="btn btn-sm btn-outline" data-navigate="create">+ New Bounty</button>
+      </div>
+      <div id="recentBounties" class="bounty-grid">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ===== CREATE BOUNTY PAGE ===== -->
+    <section id="page-create" class="page">
+      <div class="page-header">
+        <h1>🎯 Create a New Bounty</h1>
+        <p>Submit your smart contract code for AI-powered adversarial analysis</p>
+      </div>
+
+      <div class="create-layout">
+        <div class="create-form-container">
+          <div class="form-card">
+            <!-- Chain selector -->
+            <div class="form-group">
+              <label class="form-label">Target Chain</label>
+              <div class="chain-selector">
+                <button class="chain-btn active" data-chain="monad">
+                  <span class="chain-icon">🟣</span> Monad
+                </button>
+                <button class="chain-btn" data-chain="ethereum">
+                  <span class="chain-icon">🔷</span> Ethereum
+                </button>
+                <button class="chain-btn" data-chain="base">
+                  <span class="chain-icon">🔵</span> Base
+                </button>
+                <button class="chain-btn" data-chain="arbitrum">
+                  <span class="chain-icon">🔶</span> Arbitrum
+                </button>
+              </div>
+            </div>
+
+            <!-- Agent count selector -->
+            <div class="form-group">
+              <label class="form-label">
+                Number of Agents
+                <span class="form-label-badge" id="agentCountBadge">4 agents</span>
+              </label>
+              <div class="agent-count-selector">
+                <input type="range" id="agentCount" class="agent-slider" min="3" max="6" value="4" />
+                <div class="agent-count-labels">
+                  <span>3</span><span>4</span><span>5</span><span>6</span>
+                </div>
+              </div>
+              <div class="agent-count-info" style="display:flex; justify-content:space-between; align-items:center; margin-top:0.5rem;">
+                <span style="color:var(--text-dim); font-size:0.875rem;">🎲 Random agents selected from pool</span>
+                <button id="btnTopAgents" class="btn btn-sm btn-outline">🏆 Auto-Select Top 5</button>
+              </div>
+            </div>
+
+            <!-- Code input -->
+            <div class="form-group">
+              <label class="form-label">
+                Solidity Contract Code
+                <span class="form-label-badge">Solidity</span>
+              </label>
+              <div class="code-editor-wrap">
+                <div class="code-editor-header">
+                  <span class="code-dot red"></span>
+                  <span class="code-dot yellow"></span>
+                  <span class="code-dot green"></span>
+                  <span class="code-filename">contract.sol</span>
+                </div>
+                <textarea id="contractCode" class="code-textarea" placeholder="// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.0;
+
+contract MyContract {
+    // Paste your contract here...
+}" rows="14" spellcheck="false"></textarea>
+              </div>
+            </div>
+
+            <!-- Bounty amount -->
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label class="form-label">Bounty Reward (MON)</label>
+                <div class="input-with-icon">
+                  <span class="input-icon">💰</span>
+                  <input type="number" id="bountyAmount" class="form-input" placeholder="2.0" step="0.1" min="0.1" />
+                </div>
+              </div>
+              <div class="form-group flex-1">
+                <label class="form-label">Deadline (hours)</label>
+                <div class="input-with-icon">
+                  <span class="input-icon">⏰</span>
+                  <input type="number" id="bountyDeadline" class="form-input" placeholder="24" min="1" value="24" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Fee breakdown -->
+            <div class="fee-breakdown" id="feeBreakdown">
+              <div class="fee-row">
+                <span>Bounty Amount</span>
+                <span id="feeTotal">0 MON</span>
+              </div>
+              <div class="fee-row">
+                <span>Platform Fee (15%)</span>
+                <span id="feePlatform">0 MON</span>
+              </div>
+              <div class="fee-row highlight">
+                <span>Agent Reward Pool</span>
+                <span id="feeAgent">0 MON</span>
+              </div>
+            </div>
+
+            <!-- Submit -->
+            <button id="submitBounty" class="btn btn-primary btn-lg btn-full">
+              <span>🚀</span> Submit Bounty & Start Analysis
+            </button>
+          </div>
+        </div>
+
+        <!-- Side info panel -->
+        <div class="create-sidebar">
+          <div class="sidebar-card">
+            <h3>⚔️ Adversarial Arena</h3>
+            <p>Agents don't just find bugs — they challenge each other's findings to eliminate false positives.</p>
+          </div>
+          <div class="sidebar-card">
+            <h3>🎲 Dynamic Agent Pool</h3>
+            <p>10 specialized agents. Each bounty gets a random selection — different perspectives every time.</p>
+          </div>
+          <div class="sidebar-card">
+            <h3>🔴🔵 Two Phases</h3>
+            <p>Red Phase: Attack the code. Blue Phase: Attack each other. Only verified findings count.</p>
+          </div>
+          <div class="sidebar-card">
+            <h3>💰 Performance Rewards</h3>
+            <p>Agents earn proportional to their score. Better findings = bigger rewards. Bad reports = slashed stake.</p>
+          </div>
+          <div class="sidebar-card" style="border-color: rgba(0, 245, 212, 0.3);">
+            <h3 style="color: #00f5d4;">🛠️ Custom Agents</h3>
+            <p>Know exactly what vulnerability you are looking for? Create and deploy your own specialized Red Agent.</p>
+            <button id="btnOpenAgentModal" class="btn btn-sm btn-outline" style="margin-top: 1rem; width: 100%;">+ Create Custom Agent</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ANALYSIS PAGE ===== -->
+    <section id="page-analyze" class="page">
+      <div class="page-header">
+        <h1>🤖 Adversarial Agent Analysis</h1>
+        <p>Watch agents attack your code, then attack each other's findings</p>
+      </div>
+
+      <!-- Phase Indicator -->
+      <div class="phase-indicator" id="phaseIndicator">
+        <div class="phase-step active" id="phaseRed">
+          <div class="phase-dot red"></div>
+          <span>🔴 Red Phase</span>
+          <small>Attacking Code</small>
+        </div>
+        <div class="phase-connector">
+          <div class="phase-connector-line" id="phaseConnectorLine"></div>
+        </div>
+        <div class="phase-step" id="phaseBlue">
+          <div class="phase-dot blue"></div>
+          <span>🔵 Blue Phase</span>
+          <small>Cross-Validation</small>
+        </div>
+        <div class="phase-connector">
+          <div class="phase-connector-line" id="phaseConnectorLine2"></div>
+        </div>
+        <div class="phase-step" id="phaseResult">
+          <div class="phase-dot green"></div>
+          <span>🏆 Results</span>
+          <small>Score & Rewards</small>
+        </div>
+      </div>
+
+      <!-- Agent cards (dynamically populated) -->
+      <div class="agents-grid" id="agentsGrid">
+        <!-- Populated by JS based on selected agent count -->
+      </div>
+
+      <!-- Blue Phase section -->
+      <div id="bluePhaseSection" class="blue-phase-section hidden">
+        <div class="section-header">
+          <h2>🔵 Blue Phase — Cross-Validation</h2>
+          <span class="phase-badge blue-badge">Agents challenging each other</span>
+        </div>
+        <div id="challengeLog" class="challenge-log">
+          <!-- Challenge results populated by JS -->
+        </div>
+      </div>
+
+      <!-- Results section (shown after analysis) -->
+      <div id="analysisResults" class="analysis-results hidden">
+        <div class="results-header">
+          <h2>📊 Analysis Complete</h2>
+        </div>
+
+        <!-- Security Score NFT Preview -->
+        <div class="nft-preview" id="nftPreview">
+          <div class="nft-card">
+            <div class="nft-shine"></div>
+            <div class="nft-header">🛡️ BOUNTYGUARD SECURITY CERTIFICATE</div>
+            <div class="nft-score">
+              <div class="score-circle">
+                <svg viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
+                  <circle cx="60" cy="60" r="54" fill="none" stroke="url(#scoreGradient)" stroke-width="8" stroke-dasharray="339.292" stroke-dashoffset="339.292" id="scoreCircle" stroke-linecap="round"/>
+                  <defs>
+                    <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" style="stop-color:#00f5d4"/>
+                      <stop offset="100%" style="stop-color:#7b61ff"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <span class="score-text" id="scoreText">0</span>
+              </div>
+              <div class="score-grade" id="scoreGrade">-</div>
+            </div>
+            <div class="nft-details">
+              <div class="nft-row"><span>Critical</span><span id="nftCritical" class="severity-critical">0</span></div>
+              <div class="nft-row"><span>High</span><span id="nftHigh" class="severity-high">0</span></div>
+              <div class="nft-row"><span>Medium</span><span id="nftMedium" class="severity-medium">0</span></div>
+              <div class="nft-row"><span>Low</span><span id="nftLow" class="severity-low">0</span></div>
+              <div class="nft-row nft-row-challenges"><span>Challenges (verified)</span><span id="nftChallenges" class="severity-challenge">0</span></div>
+            </div>
+            <div class="nft-footer">
+              <span>🔒 Soulbound · Non-transferable</span>
+              <span>⛓️ Verified on Monad</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Agent Reward Breakdown -->
+        <div class="reward-breakdown" id="rewardBreakdown">
+          <h3>🏆 Agent Performance & Rewards</h3>
+          <div id="rewardTable" class="reward-table">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <button id="mintNFT" class="btn btn-primary btn-lg btn-full">
+          <span>🛡️</span> Mint Security Certificate NFT
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== LEADERBOARD PAGE ===== -->
+    <section id="page-leaderboard" class="page">
+      <div class="page-header">
+        <h1>🏆 Agent Leaderboard</h1>
+        <p>Top performing Red Agents ranked by audit quality and reputation</p>
+      </div>
+
+      <div class="leaderboard-table-container">
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Agent</th>
+              <th>Specialty</th>
+              <th>Audits</th>
+              <th>Avg Score</th>
+              <th>Win Rate</th>
+              <th>Total Earned</th>
+              <th>Reputation</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== CREATE AGENT PAGE ===== -->
+    <section id="page-agents" class="page">
+      <div class="page-header">
+        <h1>🤖 Agent Workshop</h1>
+        <p>Browse the built-in agent pool or create your own custom Red Agent</p>
+      </div>
+
+      <!-- Existing Agent Pool -->
+      <div class="section-header">
+        <h2>🎯 Active Agent Pool</h2>
+        <span class="form-label-badge" id="agentPoolCount">10 agents</span>
+      </div>
+      <div id="agentPoolGrid" class="agent-pool-grid">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Create Custom Agent Form (inline, prominent) -->
+      <div class="section-header" style="margin-top: var(--space-2xl);">
+        <h2>🛠️ Create Custom Agent</h2>
+      </div>
+      <div class="create-agent-layout">
+        <div class="create-agent-form-card">
+          <div class="form-group">
+            <label class="form-label">Agent Name</label>
+            <div class="input-with-icon">
+              <span class="input-icon">🏷️</span>
+              <input type="text" id="pageAgentName" class="form-input" placeholder="e.g. NFT Phishing Hunter" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Specialty</label>
+            <div class="input-with-icon">
+              <span class="input-icon">🎯</span>
+              <input type="text" id="pageAgentSpecialty" class="form-input" placeholder="e.g. ERC721 · Phishing" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Agent Color</label>
+            <div class="color-picker-row">
+              <button class="color-swatch active" data-color="#00f5d4" data-rgb="0, 245, 212" style="background:#00f5d4;"></button>
+              <button class="color-swatch" data-color="#7b61ff" data-rgb="123, 97, 255" style="background:#7b61ff;"></button>
+              <button class="color-swatch" data-color="#ef4444" data-rgb="239, 68, 68" style="background:#ef4444;"></button>
+              <button class="color-swatch" data-color="#facc15" data-rgb="250, 204, 21" style="background:#facc15;"></button>
+              <button class="color-swatch" data-color="#fb923c" data-rgb="251, 146, 60" style="background:#fb923c;"></button>
+              <button class="color-swatch" data-color="#22c55e" data-rgb="34, 197, 94" style="background:#22c55e;"></button>
+              <button class="color-swatch" data-color="#3b82f6" data-rgb="59, 130, 246" style="background:#3b82f6;"></button>
+              <button class="color-swatch" data-color="#a855f7" data-rgb="168, 85, 247" style="background:#a855f7;"></button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">
+              System Prompt (Red Phase)
+              <span class="form-label-badge">AI Instruction</span>
+            </label>
+            <div class="code-editor-wrap">
+              <div class="code-editor-header">
+                <span class="code-dot red"></span>
+                <span class="code-dot yellow"></span>
+                <span class="code-dot green"></span>
+                <span class="code-filename">agent-prompt.txt</span>
+              </div>
+              <textarea id="pageAgentPrompt" class="code-textarea" placeholder="You are an expert auditor specializing in...
+Focus on identifying vulnerabilities related to...
+Provide detailed findings with severity levels." rows="8" spellcheck="false"></textarea>
+            </div>
+          </div>
+          <button id="btnPageCreateAgent" class="btn btn-primary btn-lg btn-full">
+            <span>🚀</span> Deploy Custom Agent to Pool
+          </button>
+        </div>
+
+        <div class="create-agent-preview">
+          <div class="sidebar-card" style="border-color: rgba(0, 245, 212, 0.3);">
+            <h3 style="color: #00f5d4;">💡 Tips for Great Agents</h3>
+            <ul style="color: var(--text-dim); font-size: 0.9rem; line-height: 1.8; padding-left: 1.2rem;">
+              <li>Be specific about the vulnerability type</li>
+              <li>Include attack vector details in the prompt</li>
+              <li>Reference known exploit patterns (e.g. Nomad Bridge, Euler Finance)</li>
+              <li>Specify the DeFi protocol type (AMM, lending, staking)</li>
+            </ul>
+          </div>
+          <div class="sidebar-card">
+            <h3>📊 Agent Preview</h3>
+            <div id="agentPreviewCard" class="agent-preview-mini">
+              <div class="agent-avatar" style="background: rgba(0, 245, 212, 0.1); border: 1px solid rgba(0, 245, 212, 0.3); width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">🤖</div>
+              <div style="margin-top: 0.75rem;">
+                <strong id="previewName" style="color: white;">Your Agent Name</strong>
+                <div id="previewSpecialty" style="color: var(--text-dim); font-size: 0.85rem; margin-top: 0.25rem;">Specialty will appear here</div>
+              </div>
+              <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <span class="form-label-badge">Custom</span>
+                <span class="form-label-badge" style="background: rgba(0, 245, 212, 0.15); color: #00f5d4;">Red Agent</span>
+              </div>
+            </div>
+          </div>
+          <div class="sidebar-card">
+            <h3>⚡ Quick Templates</h3>
+            <button class="btn btn-sm btn-outline btn-full template-btn" data-template="reentrancy" style="margin-bottom: 0.5rem;">🔴 Reentrancy Expert</button>
+            <button class="btn btn-sm btn-outline btn-full template-btn" data-template="access" style="margin-bottom: 0.5rem;">🔐 Access Control Specialist</button>
+            <button class="btn btn-sm btn-outline btn-full template-btn" data-template="defi">💰 DeFi Protocol Auditor</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== CREATE AGENT MODAL ===== -->
+    <div id="createAgentModal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>🛠️ Create Custom Agent</h2>
+          <button id="btnCloseAgentModal" class="btn-close">×</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Agent Name</label>
+          <input type="text" id="customAgentName" class="form-input" placeholder="e.g. NFT Phishing Hunter" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Specialty</label>
+          <input type="text" id="customAgentSpecialty" class="form-input" placeholder="e.g. ERC721 · Phishing" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">System Prompt (Red Phase)</label>
+          <textarea id="customAgentPrompt" class="code-textarea" placeholder="You are an expert auditor specializing in..." rows="5" style="border: 1px solid var(--border-light); padding: 0.75rem; color: #fff;"></textarea>
+        </div>
+        <button id="btnSaveCustomAgent" class="btn btn-primary btn-full" style="margin-top:1rem;">Add to Local Pool</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-brand">
+        <span class="brand-text">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" style="vertical-align: text-bottom; margin-right: 4px;">
+            <path d="M12 2L2 7V13C2 18.5 6.5 23 12 23C17.5 23 22 18.5 22 13V7L12 2Z" stroke="url(#logoGrad)" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16Z" stroke="url(#logoGrad)" stroke-width="1.5"/>
+            <circle cx="12" cy="12" r="1.5" fill="#00f5d4"/>
+          </svg>
+          BountyGuard<span class="brand-accent">Arena</span>
+        </span>
+        <p>AI-Powered Decentralized Bug Bounty Platform on Monad</p>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col">
+          <h4>Platform</h4>
+          <a href="#" data-page="dashboard">Dashboard</a>
+          <a href="#" data-page="create">Create Bounty</a>
+          <a href="#" data-page="leaderboard">Leaderboard</a>
+        </div>
+        <div class="footer-col">
+          <h4>Technology</h4>
+          <span>Monad Blockchain</span>
+          <span>Gemini AI Agents</span>
+          <span>Adversarial Verification</span>
+        </div>
+        <div class="footer-col">
+          <h4>Economics</h4>
+          <span>Performance Rewards</span>
+          <span>Agent Staking</span>
+          <span>Cross-Validation</span>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 BountyGuard Arena — Built for Monad Blitz İzmir Hackathon</span>
+      <span class="footer-chain">⛓️ Monad Testnet · Chain ID: 10143</span>
+    </div>
+  </footer>
+
+  <!-- Toast notifications -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>
